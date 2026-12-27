@@ -1,0 +1,430 @@
+
+@startuml
+
+title Game of the Amazons - UML Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam shadowing false
+skinparam backgroundColor white
+
+hide empty members
+
+package model {
+
+    enum CellType {
+        EMPTY
+        WHITE_AMAZON
+        BLACK_AMAZON
+        BLOCKED
+    }
+
+    enum Player {
+        WHITE
+        BLACK
+        +getOpponent(): Player
+    }
+
+    enum GameMode {
+        PLAYER_VS_PLAYER
+        PLAYER_VS_AI
+    }
+
+    enum Difficulty {
+        EASY
+        MEDIUM
+        HARD
+    }
+
+    class Position {
+        -row: int
+        -col: int
+        +getRow(): int
+        +getCol(): int
+        +equals(): boolean
+        +hashCode(): int
+    }
+
+    class Board {
+        {static} +SIZE: int
+        -cells: CellType[][]
+        +getCell(position): CellType
+        +isEmpty(position): boolean
+        +belongsTo(position, player): boolean
+        +moveAmazon(from, to): void
+        +blockCell(position): void
+    }
+
+    class Move {
+        -from: Position
+        -to: Position
+        -arrow: Position
+        -player: Player
+        +getFrom(): Position
+        +getTo(): Position
+        +getArrow(): Position
+        +getPlayer(): Player
+    }
+
+    class GameSnapshot {
+        -board: Board
+        -currentPlayer: Player
+        -winner: Player
+        -gameOver: boolean
+        +getBoard(): Board
+        +getCurrentPlayer(): Player
+        +getWinner(): Player
+        +isGameOver(): boolean
+    }
+}
+
+package logic {
+
+    interface RayValidator {
+        +isValid(board, from, to): boolean
+    }
+
+    class MovementValidator {
+        +isValid(board, from, to): boolean
+        +getValidMoves(board, from): List
+    }
+
+    class ArrowValidator {
+        +isValid(board, from, to): boolean
+    }
+
+    class RayPath {
+        {static} +isClear(board, from, to): boolean
+    }
+
+    abstract class TurnPhase {
+        #validator: RayValidator
+        {abstract} +getName(): String
+        {abstract} +getInstruction(): String
+        {abstract} +nextPhase(): TurnPhase
+        +isValid(board, from, to): boolean
+        +getValidTargets(board, from): List
+    }
+
+    class MoveAmazonPhase
+    class ShootArrowPhase
+
+    class MoveExecutor {
+        -movementValidator: RayValidator
+        -arrowValidator: RayValidator
+        +execute(board, move): Board
+    }
+
+    class MoveGenerator {
+        +generateMoves(board, player): List
+    }
+
+    class MoveHistory {
+        -undoStack: ArrayDeque
+        -redoStack: ArrayDeque
+        -moves: List
+        +recordMove(move, before, after): void
+        +undo(): GameSnapshot
+        +redo(): GameSnapshot
+        +canUndo(): boolean
+        +canRedo(): boolean
+        +clear(): void
+    }
+
+    class Game {
+        -board: Board
+        -temporaryBoard: Board
+        -currentPlayer: Player
+        -winner: Player
+        -currentPhase: TurnPhase
+        -gameOver: boolean
+        -moveHistory: MoveHistory
+        -gameMode: GameMode
+        -difficulty: Difficulty
+        +selectAmazon(position): boolean
+        +moveAmazon(destination): boolean
+        +shootArrow(target): boolean
+        +applyMove(move): boolean
+        +undo(): boolean
+        +redo(): boolean
+        +resetGame(): void
+        +isAITurn(): boolean
+        +isGameOver(): boolean
+        +createSaveData(): GameSaveData
+        +loadGame(data): void
+    }
+}
+
+package ai {
+
+    interface AIStrategy {
+        +chooseMove(board, player): Move
+        +getName(): String
+    }
+
+    class RandomAI {
+        +chooseMove(board, player): Move
+        +getName(): String
+    }
+
+    class HeuristicAI {
+        +chooseMove(board, player): Move
+        +getName(): String
+    }
+
+    class MinimaxAI {
+        -MAX_DEPTH: int
+        -TIME_LIMIT_MS: long
+        +chooseMove(board, player): Move
+        -minimax(): int
+        -orderMoves(): List
+        +getName(): String
+    }
+
+    class BoardEvaluator {
+        +evaluate(board, player): int
+        +evaluate(board, player, currentTurn): int
+    }
+
+    class AIFactory {
+        {static} +createAI(difficulty): AIStrategy
+    }
+
+    class AIController {
+        -worker: SwingWorker
+        +requestMove(): void
+        +isThinking(): boolean
+        +cancel(): void
+    }
+}
+
+package analysis {
+
+    enum TerritoryType {
+        WHITE
+        BLACK
+        CONTESTED
+        UNREACHABLE
+        OCCUPIED
+    }
+
+    class TerritoryAnalyzer {
+        +analyze(board): TerritoryResult
+        +calculateDistances(board, player): int[][]
+    }
+
+    class TerritoryResult {
+        +getWhiteTerritory(): int
+        +getBlackTerritory(): int
+        +getContestedTerritory(): int
+        +getUnreachableTerritory(): int
+        +getAdvantage(player): int
+    }
+
+    class MobilityAnalyzer {
+        +calculateMobility(board, player): int
+        +countTrappedAmazons(board, player): int
+    }
+}
+
+package persistence {
+
+    class GameSaveData {
+        -gameMode: GameMode
+        -difficulty: Difficulty
+        -moves: List
+        +getGameMode(): GameMode
+        +getDifficulty(): Difficulty
+        +getMoves(): List
+    }
+
+    class SaveManager {
+        +save(path, data): void
+        +load(path): GameSaveData
+        -validate(data): void
+    }
+
+    class SaveLoadException
+}
+
+package rendering {
+
+    class IsometricUtils
+    class IsometricRenderer
+    class AssetManager
+    class AnimationManager
+}
+
+package gui {
+
+    class GameFrame {
+        -game: Game
+        -boardPanel: BoardPanel
+        -statusPanel: StatusPanel
+        -historyPanel: HistoryPanel
+        -territoryPanel: TerritoryPanel
+        -aiController: AIController
+        -saveManager: SaveManager
+        -refreshUI(): void
+        -saveGame(): boolean
+        -loadGame(): void
+        -exitGame(): void
+    }
+
+    class BoardPanel {
+        +playAIMove(move): boolean
+        +isAnimating(): boolean
+        +stopAnimations(): void
+        #paintComponent(graphics): void
+    }
+
+    class StatusPanel
+    class HistoryPanel
+    class TerritoryPanel
+    class GameSettingsDialog
+    class NewGameHandler
+}
+
+package javax.swing {
+    class JFrame
+    class JPanel
+    class JDialog
+}
+
+class Exception
+class Main
+
+' MODEL RELATIONSHIPS
+
+Board *-- CellType
+Board ..> Position
+
+Move --> Position
+Move --> Player
+
+GameSnapshot *-- Board
+GameSnapshot --> Player
+
+' VALIDATION RELATIONSHIPS
+
+RayValidator <|.. MovementValidator
+RayValidator <|.. ArrowValidator
+
+MovementValidator ..> RayPath
+ArrowValidator ..> RayPath
+
+TurnPhase <|-- MoveAmazonPhase
+TurnPhase <|-- ShootArrowPhase
+
+TurnPhase --> RayValidator
+
+MoveAmazonPhase ..> MovementValidator
+ShootArrowPhase ..> ArrowValidator
+
+MoveExecutor --> RayValidator
+MoveExecutor ..> Board
+MoveExecutor ..> Move
+
+MoveGenerator --> MovementValidator
+MoveGenerator --> ArrowValidator
+
+' GAME RELATIONSHIPS
+
+Game *-- Board
+Game *-- MoveHistory
+Game *-- MoveExecutor
+Game *-- MovementValidator
+
+Game --> TurnPhase
+Game --> Player
+Game --> GameMode
+Game --> Difficulty
+
+Game ..> GameSnapshot
+Game ..> GameSaveData
+
+MoveHistory --> GameSnapshot
+MoveHistory --> Move
+
+' AI RELATIONSHIPS
+
+AIStrategy <|.. RandomAI
+AIStrategy <|.. HeuristicAI
+AIStrategy <|.. MinimaxAI
+
+RandomAI --> MoveGenerator
+
+HeuristicAI --> MoveGenerator
+HeuristicAI --> MoveExecutor
+HeuristicAI --> BoardEvaluator
+
+MinimaxAI --> MoveGenerator
+MinimaxAI --> MoveExecutor
+MinimaxAI --> BoardEvaluator
+
+AIFactory ..> AIStrategy
+AIFactory ..> Difficulty
+
+AIController ..> AIFactory
+AIController ..> AIStrategy
+AIController ..> Game
+
+' ANALYSIS RELATIONSHIPS
+
+BoardEvaluator --> TerritoryAnalyzer
+BoardEvaluator --> MobilityAnalyzer
+
+TerritoryAnalyzer ..> TerritoryResult
+TerritoryResult --> TerritoryType
+
+MobilityAnalyzer --> MovementValidator
+
+' PERSISTENCE RELATIONSHIPS
+
+GameSaveData --> Move
+GameSaveData --> GameMode
+GameSaveData --> Difficulty
+
+SaveManager ..> GameSaveData
+SaveManager ..> MoveExecutor
+SaveManager ..> SaveLoadException
+
+Exception <|-- SaveLoadException
+
+' GUI RELATIONSHIPS
+
+JFrame <|-- GameFrame
+JPanel <|-- BoardPanel
+JPanel <|-- StatusPanel
+JPanel <|-- HistoryPanel
+JPanel <|-- TerritoryPanel
+
+JDialog <|-- GameSettingsDialog
+
+Main ..> GameFrame
+
+GameFrame *-- Game
+GameFrame *-- BoardPanel
+GameFrame *-- StatusPanel
+GameFrame *-- HistoryPanel
+GameFrame *-- TerritoryPanel
+GameFrame *-- AIController
+GameFrame *-- SaveManager
+GameFrame *-- NewGameHandler
+
+GameFrame ..> GameSettingsDialog
+GameFrame --> TerritoryAnalyzer
+
+BoardPanel --> Game
+BoardPanel --> StatusPanel
+BoardPanel --> IsometricRenderer
+BoardPanel --> AnimationManager
+BoardPanel --> TerritoryResult
+
+IsometricRenderer ..> IsometricUtils
+IsometricRenderer --> AssetManager
+
+TerritoryPanel ..> TerritoryResult
+
+@enduml
