@@ -1,0 +1,8 @@
+<component name="ArtifactManager">
+  <artifact type="jar" name="AmazonsGame:jar">
+    <output-path>$PROJECT_DIR$/out/artifacts/AmazonsGame_jar</output-path>
+    <root id="archive" name="AmazonsGame.jar">
+      <element id="module-output" name="AmazonsGame" />
+    </root>
+  </artifact>
+</component>
